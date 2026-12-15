@@ -1,0 +1,11 @@
+# Python 3.11 or 3.12. Install the appropriate PyTorch wheel first (see README).
+torch==2.8.0
+transformers==4.57.6
+datasets==4.4.2
+numpy==2.3.5
+scikit-learn==1.8.0
+matplotlib==3.10.8
+sentencepiece>=0.2,<0.3
+protobuf>=5,<8
+tqdm>=4.66,<5
+pytest>=8,<10

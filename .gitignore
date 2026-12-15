@@ -1,0 +1,34 @@
+# Local data, prompts, model weights and per-example predictions
+artifacts/
+*.npz
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.parquet
+*.arrow
+*.jsonl
+*.log
+*.tmp
+
+# Only these aggregate outputs may go to Git
+results/*
+!results/data.json
+!results/external.json
+!results/metrics.csv
+!results/primary.png
+!results/external.png
+
+# Machine-local files
+.venv*/
+venv/
+.env*
+*.pem
+*.key
+.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.idea/
+.vscode/
+.DS_Store
