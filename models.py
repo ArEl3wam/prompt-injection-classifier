@@ -19,12 +19,13 @@ def load_model(name, saved=None):
     options = {"local_files_only": True} if saved else {"revision": rev}
     tokenizer = AutoTokenizer.from_pretrained(source, **options)
     model, info = AutoModelForSequenceClassification.from_pretrained(
-        source, num_labels=2, output_loading_info=True, **options
+        source, num_labels=2, output_loading_info=True, dtype=torch.float32,
+        use_kernels=False, **options
     )
     missing = [key for key in info["missing_keys"] if key.startswith(model.base_model_prefix + ".")]
     if missing or (saved and info["missing_keys"]):
-        raise ValueError(f"Missing checkpoint weights: {info['missing_keys'][:5]}")
-    return model.to(DEVICE), tokenizer
+        raise ValueError(f"Missing checkpoint weights: {sorted(info['missing_keys'])[:5]}")
+    return model.to(DEVICE, dtype=torch.float32), tokenizer
 
 
 def encode_batch(tokenizer, texts, name):

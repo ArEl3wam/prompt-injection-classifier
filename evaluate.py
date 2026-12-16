@@ -97,6 +97,7 @@ def export_results():
                 rows.append({**run, "source": source, **read_json(path)})
     if not rows:
         return []
+    RESULTS.mkdir(parents=True, exist_ok=True)
     keys = list(dict.fromkeys(key for row in rows for key in row))
     with (RESULTS / "metrics.tmp").open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=keys)
@@ -111,6 +112,7 @@ def plot_results(rows):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    RESULTS.mkdir(parents=True, exist_ok=True)
     for source in ("primary", "external"):
         fig, (curve, cost) = plt.subplots(1, 2, figsize=(11, 4.7), layout="constrained")
         for name, marker in zip(MODELS, ("o", "s", "^", "D")):

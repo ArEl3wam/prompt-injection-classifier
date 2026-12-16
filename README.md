@@ -31,10 +31,10 @@ All checkpoints and datasets are pinned to specific Hugging Face revisions in [m
    .\.venv\Scripts\Activate.ps1
    ```
 
-2. Install PyTorch 2.8.0 (the example below targets CUDA 12.8; see [PyTorch previous versions](https://pytorch.org/get-started/previous-versions/) for other CUDA builds or swap `cu128` for `cpu`):
+2. Install PyTorch 2.14.1 (the example below targets CUDA 12.6; see [PyTorch previous versions](https://pytorch.org/get-started/previous-versions/) for other CUDA builds or swap `cu126` for `cpu`):
 
    ```bash
-   python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
+   python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
    python -m pip install -r requirements.txt
    ```
 
