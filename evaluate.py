@@ -122,7 +122,10 @@ def plot_results(rows):
                 continue
             x = [r["size"] for r in group]
             curve.plot(x, [100 * r["recall"] for r in group], marker=marker, label=name)
+            curve.set_xscale("log")
             curve.set_xticks(x)
+            curve.set_xticklabels([f"{v // 1000}K" if v >= 1000 else str(v) for v in x])
+            curve.xaxis.set_minor_formatter(plt.NullFormatter())
             last = group[-1]
             cost.scatter(last["p95_ms"], 100 * last["recall"], s=65, marker=marker, label=name)
         curve.set(xlabel="Training examples", title="Learning curve")
