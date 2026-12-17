@@ -13,7 +13,7 @@ from evaluate import benchmark, export_results, plot_results, predict_scores, sc
 from models import DEVICE, MAX_LENGTH, MODELS, load_model
 from train import train_model
 
-SIZES = (5000, 20000, 50000)
+SIZES = (5000, 20000, 50000, 235420)
 OPTIONS = dict(seed=42, epochs=1, effective_batch=16, lr=2e-5, weight_decay=0.01,
                max_length=MAX_LENGTH, precision="float32")
 
