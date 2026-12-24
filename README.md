@@ -43,7 +43,7 @@ python main.py predict --model distilbert --size 5000 --text "Summarize this par
 
 The notebooks were run on Kaggle and include their saved outputs.
 
-| Notebook | Description | Hardware |
-|---|---|---|
-| [Fine-tuning study](notebooks/prompt_injection_finetuning_study.ipynb) | Compares the fine-tuned models with two baselines that do not use fine-tuning: TF-IDF and frozen encoders, each with logistic regression. | GPU |
-| [Error analysis](notebooks/prompt_injection_error_analysis.ipynb) | Examines the errors of the models trained on the full dataset, using their saved scores. | CPU |
+| Notebook | Description |
+|---|---|
+| [Fine-tuning study](notebooks/prompt_injection_finetuning_study.ipynb) | Compares the fine-tuned models with two baselines that do not use fine-tuning: TF-IDF and frozen encoders, each with logistic regression. |
+| [Error analysis](notebooks/prompt_injection_error_analysis.ipynb) | Examines the errors of the models trained on the full dataset, using their saved scores. |
