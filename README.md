@@ -15,7 +15,7 @@ pip install -r requirements.txt
 python main.py train --model distilbert --size 5000
 ```
 
-Sizes are 5000, 20000, 50000 and 235420 (all the data). The default `--model all` trains the four models. Interrupted runs resume.
+Sizes are 5000, 20000, 50000 and 235420 (all the data). The default `--model all` trains the four models.
 
 ## Few-shot
 

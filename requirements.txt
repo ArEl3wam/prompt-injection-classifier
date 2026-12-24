@@ -4,7 +4,5 @@ datasets==5.2.0
 numpy==2.5.5
 scikit-learn==1.10.0
 matplotlib==3.11.2
-sentencepiece>=0.2,<0.3
-protobuf>=5,<8
 tqdm>=4.66,<5
 pytest>=8,<10

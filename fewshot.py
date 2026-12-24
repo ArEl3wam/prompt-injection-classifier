@@ -6,7 +6,7 @@ import torch
 from data import LOCAL, RESULTS, Row, Split, few_shot_ids, read_json, save_json, training_rows
 from evaluate import Metrics, score_source, write_csv
 from models import MODELS, load_model
-from train import TrainConfig, run_config, start_run, train_model
+from train import TrainConfig, check_config, run_config, train_model
 
 SHOTS = (1, 8, 32)  # Examples per class.
 DRAWS = (0, 1, 2)   # Each draw picks different examples and a new classifier head.
@@ -19,13 +19,13 @@ def run_few_shot(name: str, shots: int, draw: int, split: Split, fingerprint: st
                  tests: dict[str, list[Row]], batch: int) -> None:
     folder = LOCAL / "fewshot" / name / f"k{shots}_draw{draw}"
     config = TrainConfig(seed=draw, epochs=10, effective_batch=8, lr=3e-5, max_grad_norm=1.0)
-    start_run(folder / "run.json", run_config(name, 2 * shots, fingerprint, config))
+    check_config(folder / "run.json", run_config(name, 2 * shots, fingerprint, config))
     if all((folder / f"{source}.json").exists() for source in SOURCES):
         return
     torch.manual_seed(draw)
     model, tok = load_model(name)
     rows = training_rows(few_shot_ids(split, shots, draw))
-    save_json(folder / "training.json", train_model(model, tok, rows, name, batch, config, folder))
+    save_json(folder / "training.json", train_model(model, tok, rows, name, batch, config))
     for source in SOURCES:
         # No validation set exists here, so the threshold stays at 0.5.
         score_source(model, tok, tests[source], name, batch, folder, source, threshold=0.5)
