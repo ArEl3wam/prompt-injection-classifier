@@ -18,6 +18,7 @@ results/*
 !results/metrics.csv
 !results/primary.png
 !results/external.png
+!results/fewshot.csv
 
 # Machine-local files
 .venv*/
