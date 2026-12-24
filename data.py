@@ -1,4 +1,3 @@
-"""One fixed training pool and validation set shared by all four models."""
 import hashlib
 import json
 import random
@@ -80,7 +79,6 @@ def make_split(rows: Sequence[Any] | Dataset, test_texts: Iterable[str], seed: i
 
 
 def subset_ids(split: Split, size: int) -> list[int]:
-    """Prefixes of the same shuffled class lists give nested stratified samples."""
     benign, attack = split["groups"]
     total = len(benign) + len(attack)
     if not 0 < size <= total:
@@ -92,7 +90,6 @@ def subset_ids(split: Split, size: int) -> list[int]:
 
 
 def few_shot_ids(split: Split, shots: int, draw: int) -> list[int]:
-    """Draw the same number of examples per class. Smaller draws are part of larger ones."""
     rng = random.Random(draw)
     ids = [i for group in split["groups"] for i in rng.sample(group, len(group))[:shots]]
     rng.shuffle(ids)

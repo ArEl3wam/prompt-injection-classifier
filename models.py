@@ -4,7 +4,6 @@ import torch
 from transformers import (AutoModelForSequenceClassification, AutoTokenizer, BatchEncoding,
                           PreTrainedModel, PreTrainedTokenizerBase)
 
-# Pin the published weights so later runs start from exactly the same model.
 MODELS: dict[str, tuple[str, str]] = {
     "distilbert": ("distilbert/distilbert-base-uncased", "12040accade4e8a0f71eabdb258fecc2e7e948be"),
     "squeezebert": ("squeezebert/squeezebert-uncased", "7978b0c163f11850ec35d5cd541828159313ac41"),

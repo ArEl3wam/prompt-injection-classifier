@@ -1,4 +1,3 @@
-"""Run from the repository root. Use python main.py --help for commands."""
 import argparse
 from itertools import product
 

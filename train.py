@@ -37,7 +37,6 @@ def run_config(name: str, size: int, fingerprint: str, config: TrainConfig) -> d
 
 
 def check_config(path: Path, config: dict[str, Any]) -> None:
-    """The first run saves its settings. Later runs must match them, but the machine may change."""
     if not path.exists():
         save_json(path, config)
     if {**read_json(path), **{key: config[key] for key in MACHINE}} != config:
@@ -53,13 +52,11 @@ def train_model(model: PreTrainedModel, tokenizer: PreTrainedTokenizerBase, rows
     model.train()
     begin = perf_counter()
     for epoch in range(config.epochs):
-        # The first epoch keeps the given order. Later epochs reshuffle it.
         order = random.Random(config.seed + epoch).sample(rows, len(rows)) if epoch else rows
         for i in tqdm(range(0, len(order), step_size), desc=f"{name} epoch {epoch + 1}"):
             group = order[i:i + step_size]
             optimizer.zero_grad(set_to_none=True)
 
-            # Weight by row count so a partial last batch has the correct mean loss.
             for j in range(0, len(group), batch_size):
                 part = group[j:j + batch_size]
                 inputs = encode_batch(tokenizer, [r["text"] for r in part], name)

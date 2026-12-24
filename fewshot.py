@@ -7,9 +7,11 @@ from data import LOCAL, RESULTS, Row, Split, few_shot_ids, read_json, save_json,
 from evaluate import Metrics, score_source, write_csv
 from models import MODELS, load_model
 from train import TrainConfig, check_config, run_config, train_model
+import matplotlib
+import matplotlib.pyplot as plt
 
-SHOTS = (1, 8, 32)  # Examples per class.
-DRAWS = (0, 1, 2)   # Each draw picks different examples and a new classifier head.
+SHOTS = (1, 8, 32)
+DRAWS = (0, 1, 2)
 SOURCES = ("primary", "external")
 KEEP = ("n", "tp", "fp", "tn", "fn", "recall", "fpr", "accuracy_05", "precision_05",
         "f1_05", "macro_f1_05", "roc_auc", "average_precision")
@@ -27,7 +29,6 @@ def run_few_shot(name: str, shots: int, draw: int, split: Split, fingerprint: st
     rows = training_rows(few_shot_ids(split, shots, draw))
     save_json(folder / "training.json", train_model(model, tok, rows, name, batch, config))
     for source in SOURCES:
-        # No validation set exists here, so the threshold stays at 0.5.
         score_source(model, tok, tests[source], name, batch, folder, source, threshold=0.5)
 
 
@@ -47,10 +48,7 @@ def report_few_shot() -> list[Metrics]:
 
 
 def plot_few_shot(rows: list[Metrics]) -> None:
-    """ROC-AUC against training size, followed by the full-data runs."""
-    import matplotlib
     matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
 
     full: list[dict[str, str]] = []
     if (RESULTS / "metrics.csv").exists():

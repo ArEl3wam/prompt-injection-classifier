@@ -1,4 +1,3 @@
-"""Validation selects the threshold. Other sources reuse it unchanged."""
 import csv
 from collections.abc import Sequence
 from pathlib import Path
@@ -37,10 +36,8 @@ def predict_scores(model: PreTrainedModel, tokenizer: PreTrainedTokenizerBase, t
 def choose_threshold(labels: Sequence[int], scores: Sequence[float] | np.ndarray, limit: float = 0.01) -> float:
     if set(labels) != {0, 1}:
         raise ValueError("Calibration needs both binary classes")
-    # ROC thresholds descend and keep ties together. First best recall wins.
     fpr, recall, cutoffs = metrics.roc_curve(labels, scores, drop_intermediate=False)
     best = np.argmax(np.where(fpr <= limit, recall, -1))
-    # A cutoff just above 1 represents "always predict benign".
     return float(cutoffs[best]) if best else float(np.nextafter(1.0, 2.0))
 
 
@@ -103,7 +100,6 @@ def write_csv(path: Path, rows: list[Metrics]) -> None:
 
 
 def export_results() -> list[Metrics]:
-    """Only aggregate statistics go in the Git-visible results directory."""
     rows: list[Metrics] = []
     for config in sorted(LOCAL.glob("*/*/run.json")):
         folder = config.parent
