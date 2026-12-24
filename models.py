@@ -1,9 +1,11 @@
-"""The only model-specific choices are the checkpoint and padding rules."""
+from pathlib import Path
+
 import torch
-from transformers import AutoModelForSequenceClassification, AutoTokenizer
+from transformers import (AutoModelForSequenceClassification, AutoTokenizer, BatchEncoding,
+                          PreTrainedModel, PreTrainedTokenizerBase)
 
 # Pin the published weights so later runs start from exactly the same model.
-MODELS = {
+MODELS: dict[str, tuple[str, str]] = {
     "distilbert": ("distilbert/distilbert-base-uncased", "12040accade4e8a0f71eabdb258fecc2e7e948be"),
     "squeezebert": ("squeezebert/squeezebert-uncased", "7978b0c163f11850ec35d5cd541828159313ac41"),
     "funnel": ("funnel-transformer/small-base", "3f85380baea34390f73e299db80676f03b1138a2"),
@@ -13,11 +15,12 @@ MAX_LENGTH = 512
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
-def load_model(name, saved=None):
+def load_model(name: str, saved: Path | str | None = None) -> tuple[PreTrainedModel, PreTrainedTokenizerBase]:
     repo, rev = MODELS[name]
     source = saved or repo
     options = {"local_files_only": True} if saved else {"revision": rev}
     tokenizer = AutoTokenizer.from_pretrained(source, **options)
+    # SqueezeBERT is published in float16, which turns into NaN when trained. Always load float32.
     model, info = AutoModelForSequenceClassification.from_pretrained(
         source, num_labels=2, output_loading_info=True, dtype=torch.float32,
         use_kernels=False, **options
@@ -28,7 +31,7 @@ def load_model(name, saved=None):
     return model.to(DEVICE, dtype=torch.float32), tokenizer
 
 
-def encode_batch(tokenizer, texts, name):
+def encode_batch(tokenizer: PreTrainedTokenizerBase, texts: list[str], name: str) -> BatchEncoding:
     # FNet mixes all positions, including padding, and takes no attention mask.
     fnet = name == "fnet"
     batch = tokenizer(texts, padding="max_length" if fnet else True,

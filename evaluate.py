@@ -1,32 +1,40 @@
 """Validation selects the threshold. Other sources reuse it unchanged."""
 import csv
+from collections.abc import Sequence
+from pathlib import Path
 from time import perf_counter
+from typing import Any
 
 import numpy as np
 import torch
 from sklearn import metrics
 from tqdm import tqdm
+from transformers import PreTrainedModel, PreTrainedTokenizerBase
 
-from data import LOCAL, RESULTS, read_json, save_json
+from data import LOCAL, RESULTS, Row, read_json, save_json
 from models import MODELS, encode_batch
+
+Metrics = dict[str, Any]
 
 
 @torch.inference_mode()
-def predict_scores(model, tokenizer, rows, name, batch_size):
+def predict_scores(model: PreTrainedModel, tokenizer: PreTrainedTokenizerBase, texts: list[str],
+                   name: str, batch_size: int) -> tuple[np.ndarray, int]:
     model.eval()
-    scores, truncated = [], 0
-    for i in tqdm(range(0, len(rows), batch_size), desc=f"{name} score", disable=len(rows) < 100):
-        texts = [r["text"] for r in rows[i:i + batch_size]]
-        batch = encode_batch(tokenizer, texts, name)
-        truncated += sum(bool(e.overflowing) for e in batch.encodings)
+    scores: list[float] = []
+    truncated = 0
+    for i in tqdm(range(0, len(texts), batch_size), desc=f"{name} score", disable=len(texts) < 100):
+        part = texts[i:i + batch_size]
+        batch = encode_batch(tokenizer, part, name)
+        truncated += sum(bool(e.overflowing) for e in batch.encodings or [])
         logits = model(**batch).logits
-        if logits.shape != (len(texts), 2):
+        if logits.shape != (len(part), 2):
             raise ValueError(f"Unexpected output shape {logits.shape}")
         scores.extend(logits.float().softmax(dim=1)[:, 1].cpu().tolist())
     return np.array(scores), truncated
 
 
-def choose_threshold(labels, scores, limit=0.01):
+def choose_threshold(labels: Sequence[int], scores: Sequence[float] | np.ndarray, limit: float = 0.01) -> float:
     if set(labels) != {0, 1}:
         raise ValueError("Calibration needs both binary classes")
     # ROC thresholds descend and keep ties together. First best recall wins.
@@ -36,7 +44,7 @@ def choose_threshold(labels, scores, limit=0.01):
     return float(cutoffs[best]) if best else float(np.nextafter(1.0, 2.0))
 
 
-def compute_metrics(labels, scores, threshold):
+def compute_metrics(labels: Sequence[int], scores: Sequence[float] | np.ndarray, threshold: float) -> Metrics:
     if set(labels) != {0, 1}:
         raise ValueError("Evaluation needs both binary classes")
     scores = np.asarray(scores, dtype=float)
@@ -53,11 +61,12 @@ def compute_metrics(labels, scores, threshold):
                 average_precision=metrics.average_precision_score(labels, scores))
 
 
-def score_source(model, tokenizer, rows, name, batch, folder, source, threshold=None):
+def score_source(model: PreTrainedModel, tokenizer: PreTrainedTokenizerBase, rows: list[Row], name: str,
+                 batch: int, folder: Path, source: str, threshold: float | None = None) -> Metrics:
     path = folder / f"{source}.json"
     if path.exists():
         return read_json(path)
-    scores, truncated = predict_scores(model, tokenizer, rows, name, batch)
+    scores, truncated = predict_scores(model, tokenizer, [r["text"] for r in rows], name, batch)
     labels = [r["label"] for r in rows]
     if source == "validation":
         threshold = choose_threshold(labels, scores)
@@ -71,7 +80,7 @@ def score_source(model, tokenizer, rows, name, batch, folder, source, threshold=
 
 
 @torch.inference_mode()
-def benchmark(model, tokenizer, rows, name):
+def benchmark(model: PreTrainedModel, tokenizer: PreTrainedTokenizerBase, rows: list[Row], name: str) -> Metrics:
     model.eval()
     times = []
     for row in rows[:220]:
@@ -83,9 +92,19 @@ def benchmark(model, tokenizer, rows, name):
     return dict(median_ms=round(median, 3), p95_ms=round(p95, 3))
 
 
-def export_results():
+def write_csv(path: Path, rows: list[Metrics]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(".tmp")
+    with temp.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=list(dict.fromkeys(key for row in rows for key in row)))
+        writer.writeheader()
+        writer.writerows(rows)
+    temp.replace(path)
+
+
+def export_results() -> list[Metrics]:
     """Only aggregate statistics go in the Git-visible results directory."""
-    rows = []
+    rows: list[Metrics] = []
     for config in sorted(LOCAL.glob("*/*/run.json")):
         folder = config.parent
         if not (folder / "validation.json").exists():
@@ -95,19 +114,12 @@ def export_results():
             path = folder / f"{source}.json"
             if path.exists():
                 rows.append({**run, "source": source, **read_json(path)})
-    if not rows:
-        return []
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    keys = list(dict.fromkeys(key for row in rows for key in row))
-    with (RESULTS / "metrics.tmp").open("w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=keys)
-        writer.writeheader()
-        writer.writerows(rows)
-    (RESULTS / "metrics.tmp").replace(RESULTS / "metrics.csv")
+    if rows:
+        write_csv(RESULTS / "metrics.csv", rows)
     return rows
 
 
-def plot_results(rows):
+def plot_results(rows: list[Metrics]) -> None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
