@@ -1,12 +1,7 @@
-# Data, model weights and per-example scores
 artifacts/
 
-# Only these summary files go to Git
 results/*
-!results/data.json
-!results/external.json
-!results/metrics.csv
-!results/fewshot.csv
+!results/*.csv
 !results/*.png
 
 .venv*/
